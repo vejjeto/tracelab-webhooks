@@ -5,6 +5,7 @@ import {
   jsonWithRequestId,
   problemResponse,
 } from "@/lib/problem-details";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,21 @@ const REPLAY_ERROR_TITLES: Record<400 | 404 | 502, string> = {
 export async function POST(req: Request, context: RouteContext) {
   const requestId = getRequestId(req);
   const { id } = await context.params;
+  const ip = extractClientIp(req);
+  const rate = checkRateLimit(`replay:${ip}`, 20, 60_000);
+  if (!rate.allowed) {
+    const res = problemResponse({
+      status: 429,
+      title: "Too Many Requests",
+      detail:
+        "Límite de reenvíos alcanzado. Intenta nuevamente en unos segundos.",
+      instance: `/api/requests/${id}/replay`,
+      requestId,
+    });
+    res.headers.set("Retry-After", String(rate.retryAfterSeconds));
+    return res;
+  }
+
   const raw = await req.json().catch(() => null);
   const parsed = ReplayRequestSchema.safeParse(raw);
 

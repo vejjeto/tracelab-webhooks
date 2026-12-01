@@ -366,4 +366,38 @@ describe("TraceLab Core, Security, MCP & API", () => {
       expect(messages.en[k].trim().length).toBeGreaterThan(0);
     }
   });
+
+  it("rate-limits POST /api/requests/[id]/replay per client IP", async () => {
+    const { clearRateLimits } = await import("@/lib/rate-limit");
+    clearRateLimits();
+
+    for (let i = 0; i < 20; i += 1) {
+      const res = await postReplay(
+        new Request("http://localhost:3008/api/requests/missing/replay", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-forwarded-for": "203.0.113.77",
+          },
+          body: JSON.stringify({ targetUrl: "https://example.com" }),
+        }),
+        { params: Promise.resolve({ id: "missing" }) },
+      );
+      expect(res.status).toBe(404);
+    }
+
+    const blocked = await postReplay(
+      new Request("http://localhost:3008/api/requests/missing/replay", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": "203.0.113.77",
+        },
+        body: JSON.stringify({ targetUrl: "https://example.com" }),
+      }),
+      { params: Promise.resolve({ id: "missing" }) },
+    );
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBeTruthy();
+  });
 });

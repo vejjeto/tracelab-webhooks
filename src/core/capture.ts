@@ -3,10 +3,11 @@ import type { CapturedRequestDTO, ReplayLogDTO } from "@/contracts/schemas";
 import { getDb } from "@/db";
 import { bins, capturedRequests, replayLogs } from "@/db/schema";
 import { validateSafeExternalUrl } from "@/lib/ssrf";
-import { eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { publishCapturedRequest } from "./sse-broker";
 
 export const MAX_BODY_BYTES = 512 * 1024;
+export const MAX_REQUESTS_PER_BIN = 100;
 
 const SENSITIVE_IP_HEADERS = new Set([
   "x-forwarded-for",
@@ -110,6 +111,23 @@ export async function captureWebhookRequest(input: {
   };
 
   await db.insert(capturedRequests).values(record);
+
+  const overflow = await db
+    .select({ id: capturedRequests.id })
+    .from(capturedRequests)
+    .where(eq(capturedRequests.binId, bin.id))
+    .orderBy(desc(capturedRequests.receivedAt), desc(capturedRequests.id))
+    .limit(1000)
+    .offset(MAX_REQUESTS_PER_BIN);
+  if (overflow.length > 0) {
+    await db.delete(capturedRequests).where(
+      inArray(
+        capturedRequests.id,
+        overflow.map((row) => row.id),
+      ),
+    );
+  }
+
   publishCapturedRequest(bin.id, record);
 
   return {
