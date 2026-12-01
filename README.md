@@ -56,10 +56,14 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm dev
 ```
 
+### Despliegue y Persistencia
+
+Al mantener el broker SSE en memoria del proceso y persistir en **`node:sqlite` (WAL)**, debe desplegarse en una **instancia Node persistente** (**Fly.io, Railway o Render** con volumen `/app/data` vía `Dockerfile` / `docker-compose.yml`), no en serverless efímero como Vercel.
+
 ---
 
 ## Trade-offs Honestos (100 → 100k Peticiones)
 
 1. **Fan-Out SSE**: El broker en memoria escala sin fricción para 100 bins concurrentes en una instancia; con 100k suscriptores simultáneos entre múltiples réplicas se debe reemplazar `src/core/sse-broker.ts` por Redis Pub/Sub o NATS.
-2. **Almacenamiento SQLite**: `node:sqlite` + WAL maneja miles de capturas locales sin configuración; por encima de 100k peticiones/día o múltiples escritores conviene usar el esquema PostgreSQL incluido (`docker-compose.yml` + `src/db/schema.pg.ts`) con particionado por TTL.
+2. **Almacenamiento SQLite**: `node:sqlite` + WAL (con tope automático de 100 requests por bin) maneja miles de capturas sin configuración; por encima de 100k peticiones/día o múltiples escritores conviene migrar a PostgreSQL particionado por TTL.
 3. **Replay sincrónico**: `POST /api/requests/[id]/replay` espera la respuesta HTTP destino (timeout 8s) en línea; a 100k replays conviene delegar el reenvío a una cola de trabajos en segundo plano con backoff exponencial.

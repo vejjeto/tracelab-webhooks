@@ -57,10 +57,22 @@ const globalDbState = globalThis as unknown as {
 };
 
 function resolveDbPath(): string {
-  return (
-    process.env.TRACELAB_DB_PATH ||
-    path.resolve(process.cwd(), "data/tracelab.db")
-  );
+  const raw = (
+    process.env.TRACELAB_DB_PATH ??
+    process.env.DATABASE_URL ??
+    ""
+  ).trim();
+  if (/^postgres(?:ql)?:\/\//i.test(raw)) {
+    throw new Error(
+      "Unsupported DATABASE_URL protocol (postgres://). TraceLab runs on node:sqlite WAL — use file:./data/tracelab.db or :memory: on a persistent Node container.",
+    );
+  }
+  if (!raw) return path.resolve(process.cwd(), "data/tracelab.db");
+  if (raw === ":memory:" || raw === "file::memory:") return ":memory:";
+  const cleaned = raw.startsWith("file:") ? raw.slice(5) : raw;
+  return path.isAbsolute(cleaned)
+    ? cleaned
+    : path.resolve(process.cwd(), cleaned);
 }
 
 function createSqliteClient(dbPath: string): DatabaseSync {
