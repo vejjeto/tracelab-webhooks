@@ -26,12 +26,33 @@ import {
   ShieldCheck,
   Webhook,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import * as React from "react";
-import { HmacVerifierPanel } from "./HmacVerifierPanel";
-import { McpInspectorPanel } from "./McpInspectorPanel";
-import { ReplayDiffPanel } from "./ReplayDiffPanel";
-import { SnippetsPanel } from "./SnippetsPanel";
 import { ThemeToggle } from "./ThemeToggle";
+
+const PanelSkeleton = () => (
+  <div className="space-y-3 p-4">
+    <div className="shimmer-block h-8 w-48 rounded-lg" />
+    <div className="shimmer-block h-44 rounded-xl" />
+  </div>
+);
+
+const HmacVerifierPanel = dynamic(
+  () => import("./HmacVerifierPanel").then((m) => m.HmacVerifierPanel),
+  { loading: () => <PanelSkeleton /> },
+);
+const McpInspectorPanel = dynamic(
+  () => import("./McpInspectorPanel").then((m) => m.McpInspectorPanel),
+  { loading: () => <PanelSkeleton /> },
+);
+const ReplayDiffPanel = dynamic(
+  () => import("./ReplayDiffPanel").then((m) => m.ReplayDiffPanel),
+  { loading: () => <PanelSkeleton /> },
+);
+const SnippetsPanel = dynamic(
+  () => import("./SnippetsPanel").then((m) => m.SnippetsPanel),
+  { loading: () => <PanelSkeleton /> },
+);
 
 interface BinDetailResponse {
   bin: BinDTO;

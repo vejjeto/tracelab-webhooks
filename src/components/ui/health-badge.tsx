@@ -56,7 +56,7 @@ export function HealthBadge({
       <span
         className={`h-2 w-2 rounded-full ${
           state === "ok"
-            ? "bg-emerald-400"
+            ? "bg-emerald-400 status-live-dot text-emerald-400"
             : state === "error"
               ? "bg-rose-400"
               : "bg-zinc-400"

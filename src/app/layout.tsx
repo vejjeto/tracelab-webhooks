@@ -3,9 +3,22 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TraceLab — Live Webhook Inspector & API Replay",
+  title: "TraceLab Webhooks — Inspector en Vivo por SSE & Replay API",
   description:
-    "Inspector de webhooks en tiempo real con SSE, verificador HMAC-SHA256, snippets cURL/TS/Python y Replay API con diff visual.",
+    "Inspector de webhooks en tiempo real con SSE, verificador HMAC-SHA256 (Stripe/GitHub), snippets cURL/TS/Python, replay con diff y servidor MCP.",
+  openGraph: {
+    title: "TraceLab Webhooks — Inspector en Vivo por SSE & Replay API",
+    description:
+      "Inspector de webhooks en tiempo real con SSE, verificador HMAC-SHA256 (Stripe/GitHub), snippets cURL/TS/Python, replay con diff y servidor MCP.",
+    type: "website",
+    locale: "es_ES",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TraceLab Webhooks — Inspector en Vivo por SSE & Replay API",
+    description:
+      "Inspector de webhooks en tiempo real con SSE, verificador HMAC-SHA256 (Stripe/GitHub), snippets cURL/TS/Python, replay con diff y servidor MCP.",
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t!=="light";document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
