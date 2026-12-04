@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tracelab-webhooks
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: tracelab-webhooks-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3008"
+      - key: TRACELAB_DB_PATH
+        value: "/app/data/tracelab.db"
